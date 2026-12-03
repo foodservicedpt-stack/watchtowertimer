@@ -93,8 +93,9 @@ function addRemainingSchedule(start) {
     review = tail ? available * values.review / tail : 0;
     closing = available - review;
   }
+  const savedDurations = typeof corrections === "undefined" ? {} : corrections.durations;
   const manual = blocks.map((block) => {
-    const value = Number(corrections.durations[String(block.question)]);
+    const value = Number(savedDurations?.[String(block.question)]);
     return Number.isFinite(value) ? Math.max(15, value) : null;
   });
   const manualTotal = manual.reduce((sum, value) => sum + (value ?? 0), 0);
