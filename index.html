@@ -3,10 +3,10 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#102a33" />
-    <meta name="description" content="Temporizador para la reunión de estudio de La Atalaya: ritmo, párrafos y notas." />
+    <meta name="theme-color" content="#f6f7f1" />
+    <meta name="description" content="Conduce el estudio de La Atalaya con calma: ritmo, párrafos, notas y temporizador." />
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="Watchtower" />
     <title>WatchtowerTimer</title>
     <link rel="manifest" href="manifest.webmanifest" />
@@ -15,103 +15,79 @@
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
-    <main class="app-shell">
+    <div class="app-shell">
       <header class="topbar">
-        <div class="brand-lockup">
-          <span class="brand-mark" aria-hidden="true">W</span>
-          <div>
-            <p class="eyebrow">CONDUCCIÓN</p>
-            <h1>WatchtowerTimer</h1>
-          </div>
-        </div>
-        <button class="icon-button" id="toggle-settings" aria-expanded="false" aria-controls="settings" title="Ajustes">⚙</button>
+        <a class="brand-lockup" href="#conducir" aria-label="WatchtowerTimer, ir a Conducir">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 48 48" fill="none"><path d="M8 13.5c5.8-2 11.1-.9 16 3.2v22c-4.9-4.1-10.2-5.2-16-3.2v-22Zm32 0c-5.8-2-11.1-.9-16 3.2v22c4.9-4.1 10.2-5.2 16-3.2v-22Z" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><circle cx="35" cy="13" r="7" fill="#F4D691" stroke="#17483A" stroke-width="2"/><path d="M35 9.5V13l2.4 1.5" stroke="#17483A" stroke-width="1.7" stroke-linecap="round"/></svg>
+          </span>
+          <span><span class="eyebrow">Acompaña tu reunión</span><strong>WatchtowerTimer</strong></span>
+        </a>
+        <nav class="desktop-nav" aria-label="Navegación principal">
+          <button class="nav-link is-active" data-page="conducir" aria-current="page">Conducir</button>
+          <button class="nav-link" data-page="preparar">Preparar</button>
+          <button class="nav-link" data-page="settings">Ajustes</button>
+        </nav>
+        <div class="connection-status" id="connection-status" aria-live="polite"><span class="status-dot"></span><span id="connection-label">Preparando artículo</span></div>
       </header>
 
-      <section class="article-strip" aria-label="Artículo cargado">
-        <div>
-          <p class="eyebrow">LA ATALAYA · ESTA SEMANA</p>
-          <h2 id="article-title">Cómo seguir siendo amigos de los hermanos</h2>
-          <p class="article-meta" id="article-meta">17–23 de agosto de 2026</p>
-        </div>
-        <span class="article-badge" id="article-badge">20 párrafos</span>
-      </section>
-      <p class="article-status" id="article-status" aria-live="polite">Buscando la Atalaya de esta semana…</p>
-
-      <section class="settings" id="settings" hidden>
-        <div class="setting-group duration-group">
-          <span class="setting-label">Duración disponible</span>
-          <div class="duration-controls">
-            <button class="preset is-active" data-total="60">60 min</button>
-            <button class="preset" data-total="30">30 min</button>
-            <label class="custom-duration">Otra <input id="total-minutes" type="number" min="20" max="70" value="60" inputmode="numeric" /> min</label>
+      <main>
+        <section class="page is-active" id="page-conducir" data-page-panel="conducir" aria-labelledby="page-title">
+          <div class="page-intro">
+            <div><p class="eyebrow">TU REUNIÓN, A SU RITMO</p><h1 id="page-title">Conducir el estudio</h1></div>
+            <button class="quick-adjust" data-go-page="settings" aria-label="Abrir ajustes">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.8a3.2 3.2 0 1 0 0 6.4 3.2 3.2 0 0 0 0-6.4Z"/><path d="m19.4 13.5 1.1.9-1.6 2.8-1.4-.5a7.8 7.8 0 0 1-1.6.9l-.3 1.5h-3.2l-.3-1.5a7.8 7.8 0 0 1-1.6-.9l-1.4.5-1.6-2.8 1.1-.9a7.4 7.4 0 0 1 0-1.8l-1.1-.9 1.6-2.8 1.4.5a7.8 7.8 0 0 1 1.6-.9l.3-1.5h3.2l.3 1.5a7.8 7.8 0 0 1 1.6.9l1.4-.5 1.6 2.8-1.1.9a7.4 7.4 0 0 1 0 1.8Z"/></svg>
+              <span>Ajustes</span>
+            </button>
           </div>
-        </div>
-        <div class="setting-grid">
-          <label>Introducción <input id="intro-seconds" type="number" min="0" max="600" step="15" value="90" /> <span>seg</span></label>
-          <label>Repaso <input id="review-seconds" type="number" min="0" max="600" step="15" value="240" /> <span>seg</span></label>
-          <label>Conclusión <input id="closing-seconds" type="number" min="0" max="600" step="15" value="90" /> <span>seg</span></label>
-        </div>
-        <p class="settings-hint">Las preguntas restantes se recalculan al avanzar. En 30 min se mantiene cada “lea” y se acorta el tiempo de comentarios.</p>
-      </section>
 
-      <section class="timer-panel" aria-live="polite">
-        <div class="timer-copy">
-          <p class="eyebrow" id="phase-label">LISTO PARA EMPEZAR</p>
-          <div class="clock" id="clock">60:00</div>
-          <p class="clock-label">tiempo restante</p>
-        </div>
-        <div class="progress-ring" id="progress-ring" aria-hidden="true">
-          <span id="progress-value">0%</span>
-        </div>
-        <div class="timer-actions">
-          <button class="secondary-action" id="reset">Reiniciar</button>
-          <button class="primary-action" id="start-pause">Iniciar</button>
-        </div>
-      </section>
+          <section class="article-card" aria-label="Artículo de esta semana">
+            <div class="article-art" aria-hidden="true"><svg viewBox="0 0 180 140" fill="none"><rect width="180" height="140" rx="17" fill="#E5EBDD"/><circle cx="140" cy="34" r="17" fill="#E8C985"/><path d="M0 94 35 62l22 21 29-37 34 37 21-19 39 33v43H0V94Z" fill="#A9BCA5"/><path d="m0 107 49-33 32 20 30-27 69 44v29H0v-33Z" fill="#6F917D"/><path d="M0 118 48 96l28 22 37-30 67 38v14H0v-22Z" fill="#315C4B"/><path d="M78 80h20v42H78z" fill="#F5EBDD"/><path d="M72 82h32v6H72zM73 94h30v4H73z" fill="#D3B985"/></svg></div>
+            <div class="article-copy"><p class="eyebrow">ESTUDIO DE LA ATALAYA <span class="eyebrow-dot">·</span> ESTA SEMANA</p><h2 id="article-title">Aprendamos de los gabaonitas</h2><p class="article-meta" id="article-meta">7–13 de septiembre · 17 párrafos</p><p class="article-status" id="article-status" aria-live="polite">Buscando el artículo de esta semana…</p></div>
+            <button class="article-open" data-go-page="preparar" aria-label="Preparar este artículo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
+          </section>
 
-      <section class="route-card" aria-label="Ritmo del estudio">
-        <div class="route-header">
-          <div>
-            <p class="eyebrow">RITMO</p>
-            <h2>Tu recorrido</h2>
+          <div class="conductor-grid">
+            <section class="study-card" aria-label="Ritmo y párrafo actual">
+              <div class="study-heading"><div><p class="eyebrow">TU RECORRIDO</p><h2><span id="expected-paragraph">Introducción</span></h2></div><span class="pace-indicator" id="pace-indicator"><span class="pace-dot"></span><span id="pace-label">A tiempo</span></span></div>
+              <div class="current-block" id="paragraph-card">
+                <div class="paragraph-number"><span id="paragraph-number">—</span><small>ahora</small></div>
+                <div class="paragraph-details"><p class="paragraph-overline" id="current-kicker">SIGUIENTE PASO</p><p class="paragraph-title" id="paragraph-title">Comienza con tus comentarios iniciales</p><div class="event-list" id="event-list"></div><div class="segment-meter" aria-hidden="true"><span id="segment-fill"></span></div></div>
+                <div class="paragraph-time" id="paragraph-time">1:30<small>restantes</small></div>
+              </div>
+              <div class="study-actions"><p id="redistribution-note">Las preguntas restantes se ajustan a tu ritmo.</p><button id="next-paragraph" class="next-action"><span>Siguiente pregunta</span><span aria-hidden="true">→</span></button></div>
+            </section>
+
+            <section class="timer-panel" aria-label="Temporizador" aria-live="polite">
+              <div class="timer-topline"><p class="eyebrow" id="phase-label">LISTO PARA EMPEZAR</p><span class="timer-mode">ESTUDIO</span></div>
+              <div class="timer-face"><div class="clock" id="clock">60:00</div><p class="clock-label">tiempo restante</p></div>
+              <div class="progress-ring" id="progress-ring" aria-hidden="true"><span id="progress-value">0%</span></div>
+              <div class="timer-actions"><button class="primary-action" id="start-pause"><span class="play-icon" aria-hidden="true">▶</span><span>Iniciar</span></button><button class="secondary-action" id="reset" aria-label="Reiniciar el temporizador" title="Reiniciar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.9-3M4 4v4h4M4 13a8 8 0 0 0 14.9 3M20 20v-4h-4"/></svg><span>Reiniciar</span></button></div>
+            </section>
           </div>
-        </div>
-        <div class="position-grid">
-          <div class="position-block expected">
-            <p>Deberías ir por</p>
-            <strong><span id="expected-paragraph">Introducción</span></strong>
-          </div>
-        </div>
-        <div class="paragraph-card" id="paragraph-card">
-          <div class="paragraph-number"><span id="paragraph-number">—</span><small>actual</small></div>
-          <div class="paragraph-details">
-            <p class="paragraph-title" id="paragraph-title">Comienza con tus comentarios iniciales</p>
-            <div class="event-list" id="event-list"></div>
-            <div class="segment-meter" aria-hidden="true"><span id="segment-fill"></span></div>
-          </div>
-          <span class="paragraph-time" id="paragraph-time">1:30<br><small>restantes</small></span>
-        </div>
-        <div class="paragraph-actions">
-          <p>Avanza automáticamente al terminar el tiempo.</p>
-          <button id="next-paragraph" class="next-action">Pasar ahora →</button>
-        </div>
-        <p class="redistribution-note" id="redistribution-note">El tiempo se redistribuirá entre las preguntas restantes.</p>
-      </section>
 
-      <section class="route-map" aria-label="Mapa de párrafos">
-        <div class="route-map-heading"><p class="eyebrow">MAPA DEL ARTÍCULO</p><span>📖 lea · 🖼️ imagen · 📦 recuadro</span></div>
-        <div class="paragraph-list" id="paragraph-list"></div>
-      </section>
+          <div class="support-grid">
+            <section class="route-map" aria-label="Progreso del artículo"><div class="section-heading"><div><p class="eyebrow">ARTÍCULO</p><h2>Progreso de párrafos</h2></div><span class="article-badge" id="article-badge">17 párrafos</span></div><div class="paragraph-list" id="paragraph-list"></div><div class="map-legend"><span><i class="legend-mark mark-read"></i>Lea</span><span><i class="legend-mark mark-image"></i>Imagen</span><span><i class="legend-mark mark-box"></i>Recuadro</span></div></section>
+            <section class="notes-card"><div class="section-heading notes-heading"><div><p class="eyebrow">TU RECORDATORIO</p><h2>Notas rápidas</h2></div><button class="clear-notes" id="clear-notes">Borrar</button></div><textarea id="notes" rows="3" placeholder="Ideas o nombres para recordar…" aria-label="Notas rápidas"></textarea><p class="notes-help">Se guardan en este dispositivo.</p></section>
+          </div>
+        </section>
 
-      <section class="notes-card">
-        <div class="notes-heading">
-          <div><p class="eyebrow">NOTAS RÁPIDAS</p><h2>Aquí para cuando lo necesites</h2></div>
-          <button class="clear-notes" id="clear-notes">Borrar</button>
-        </div>
-        <textarea id="notes" rows="3" placeholder="Nombres, ideas o recordatorios…"></textarea>
-        <p class="notes-help">Se guardan en este dispositivo hasta que las borres.</p>
-      </section>
-    </main>
+        <section class="page" id="page-preparar" data-page-panel="preparar" aria-labelledby="prepare-title" hidden>
+          <div class="page-intro"><div><p class="eyebrow">ANTES DE LA REUNIÓN</p><h1 id="prepare-title">Prepara el artículo</h1></div><button class="back-to-session" data-go-page="conducir">← Volver a conducir</button></div>
+          <section class="prepare-hero"><div class="prepare-icon" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none"><path d="M9 10.5c5.5-1.7 10.5-.6 15 3.2v24c-4.5-3.8-9.5-4.9-15-3.2v-24Zm30 0c-5.5-1.7-10.5-.6-15 3.2v24c4.5-3.8 9.5-4.9 15-3.2v-24Z" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="M15 18h4m-4 5h4m10-5h4m-4 5h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></div><div><p class="eyebrow">ESTUDIO DE LA ATALAYA</p><h2 id="prepare-article-title">Aprendamos de los gabaonitas</h2><p class="article-meta" id="prepare-article-meta">7–13 de septiembre · 17 párrafos</p></div><span class="prepare-total" id="prepare-total">17 párrafos</span></section>
+          <div class="prepare-layout"><section class="prepare-list-card"><div class="section-heading"><div><p class="eyebrow">VISTA GENERAL</p><h2>Preguntas y párrafos</h2></div><span class="prepare-count" id="prepare-count">— preguntas</span></div><div class="preparation-list" id="preparation-list"></div></section><aside class="preparation-aside"><section class="prep-tip"><span class="tip-icon" aria-hidden="true">✳</span><p class="eyebrow">A TU RITMO</p><h2>Una preparación sencilla</h2><p>Comprueba las lecturas y las imágenes antes de empezar. El tiempo se adapta a la duración elegida en Ajustes.</p></section><section class="notes-card prep-notes-card"><div class="section-heading notes-heading"><div><p class="eyebrow">PARA ESTA REUNIÓN</p><h2>Notas de preparación</h2></div></div><textarea id="prep-notes" rows="7" placeholder="Anota ideas, nombres o recordatorios…" aria-label="Notas de preparación"></textarea><p class="notes-help">Se guardan en este dispositivo.</p></section></aside></div>
+        </section>
+
+        <section class="page" id="page-settings" data-page-panel="settings" aria-labelledby="settings-title" hidden>
+          <div class="page-intro"><div><p class="eyebrow">PERSONALIZA TU SESIÓN</p><h1 id="settings-title">Ajustes</h1></div><button class="back-to-session" data-go-page="conducir">← Volver a conducir</button></div>
+          <div class="settings-layout"><section class="settings-card"><div class="section-heading"><div><p class="eyebrow">PLAN DEL ESTUDIO</p><h2>Tiempo disponible</h2></div></div><div class="duration-controls"><button class="preset is-active" data-total="60">60 min</button><button class="preset" data-total="30">30 min</button><label class="custom-duration"><span>Otra duración</span><span class="custom-input-wrap"><input id="total-minutes" type="number" min="20" max="70" value="60" inputmode="numeric" aria-label="Otra duración en minutos" /> min</span></label></div><div class="setting-grid"><label for="intro-seconds">Introducción<span class="field-with-unit"><input id="intro-seconds" type="number" min="0" max="600" step="15" value="90" inputmode="numeric" /><small>seg</small></span></label><label for="review-seconds">Repaso<span class="field-with-unit"><input id="review-seconds" type="number" min="0" max="600" step="15" value="240" inputmode="numeric" /><small>seg</small></span></label><label for="closing-seconds">Conclusión<span class="field-with-unit"><input id="closing-seconds" type="number" min="0" max="600" step="15" value="90" inputmode="numeric" /><small>seg</small></span></label></div><p class="settings-hint">El tiempo de cada pregunta se calcula automáticamente según la duración, la lectura y el contenido del artículo. Al avanzar, se reparte el tiempo que queda.</p></section>
+            <section class="settings-card"><div class="section-heading"><div><p class="eyebrow">DURANTE LA REUNIÓN</p><h2>Comodidad y avisos</h2></div></div><label class="toggle-row" for="wake-lock-toggle"><span class="toggle-copy"><strong>Mantener pantalla activa</strong><small>Evita que el dispositivo se bloquee mientras corre el temporizador.</small></span><input id="wake-lock-toggle" type="checkbox" /><span class="switch" aria-hidden="true"></span></label><label class="toggle-row" for="vibration-toggle"><span class="toggle-copy"><strong>Vibración suave</strong><small>Un toque breve al cambiar de tramo, si el dispositivo lo permite.</small></span><input id="vibration-toggle" type="checkbox" /><span class="switch" aria-hidden="true"></span></label><button class="install-row" id="install-app"><span class="install-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v12m0 0 4-4m-4 4-4-4M5 16v4h14v-4"/></svg></span><span><strong>Instalar en el dispositivo</strong><small>Añade WatchtowerTimer a tu pantalla de inicio.</small></span><span class="row-chevron">→</span></button><p class="install-help" id="install-help" hidden>En Safari, toca Compartir y elige «Añadir a pantalla de inicio». En Chrome, abre el menú y selecciona «Instalar app».</p></section></div>
+          <div class="settings-footer"><span id="settings-save-status" aria-live="polite">Los cambios se guardan automáticamente en este dispositivo.</span><button class="save-settings" data-go-page="conducir">Listo <span aria-hidden="true">→</span></button></div>
+        </section>
+      </main>
+
+      <nav class="mobile-nav" aria-label="Navegación principal"><button class="nav-link is-active" data-page="conducir" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h7v6H4zM13 5h7v6h-7zM4 13h7v6H4zM13 13h7v6h-7z"/></svg><span>Conducir</span></button><button class="nav-link" data-page="preparar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5c3-.9 5.7-.3 8 1.7v12c-2.3-2-5-2.6-8-1.7v-12Zm16 0c-3-.9-5.7-.3-8 1.7v12c2.3-2 5-2.6 8-1.7v-12Z"/></svg><span>Preparar</span></button><button class="nav-link" data-page="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.8a3.2 3.2 0 1 0 0 6.4 3.2 3.2 0 0 0 0-6.4Z"/><path d="m19.4 13.5 1.1.9-1.6 2.8-1.4-.5a7.8 7.8 0 0 1-1.6.9l-.3 1.5h-3.2l-.3-1.5a7.8 7.8 0 0 1-1.6-.9l-1.4.5-1.6-2.8 1.1-.9a7.4 7.4 0 0 1 0-1.8l-1.1-.9 1.6-2.8 1.4.5a7.8 7.8 0 0 1 1.6-.9l.3-1.5h3.2l.3 1.5a7.8 7.8 0 0 1 1.6.9l1.4-.5 1.6 2.8-1.1.9a7.4 7.4 0 0 1 0 1.8Z"/></svg><span>Ajustes</span></button></nav>
+    </div>
     <script src="app.js"></script>
   </body>
 </html>

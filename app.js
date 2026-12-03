@@ -13,6 +13,9 @@ const els = {
   paragraphTime: $("paragraph-time"), fill: $("segment-fill"), list: $("paragraph-list"), note: $("redistribution-note"),
   total: $("total-minutes"), intro: $("intro-seconds"), review: $("review-seconds"), closing: $("closing-seconds"), notes: $("notes"),
   articleTitle: $("article-title"), articleMeta: $("article-meta"), articleBadge: $("article-badge"), articleStatus: $("article-status"),
+  kicker: $("current-kicker"), pace: $("pace-indicator"), paceLabel: $("pace-label"), connection: $("connection-label"),
+  prepareTitle: $("prepare-article-title"), prepareMeta: $("prepare-article-meta"), prepareTotal: $("prepare-total"),
+  prepareCount: $("prepare-count"), prepareList: $("preparation-list"), playIcon: document.querySelector(".play-icon"),
 };
 
 function format(seconds) {
@@ -114,7 +117,8 @@ function progress(segment) {
 }
 function updateCard(current) {
   const block = current.block != null ? buildBlocks()[current.block] : null;
-  els.cardNumber.textContent = block ? block.question : "—";
+  els.cardNumber.textContent = block ? (blockFirst(block) === blockLast(block) ? blockFirst(block) : `${blockFirst(block)}–${blockLast(block)}`) : "—";
+  if (els.kicker) els.kicker.textContent = block ? `PÁRRAFO ${blockFirst(block)}${blockLast(block) !== blockFirst(block) ? `–${blockLast(block)}` : ""} · PREGUNTA ${block.question}` : current.kind === "intro" ? "BIENVENIDA" : current.kind === "review" ? "REPASO" : "CIERRE";
   els.cardTitle.textContent = current.kind === "intro" ? "Comienza con tus comentarios iniciales"
     : current.kind === "review" ? "Haz las tres preguntas de repaso"
     : current.kind === "closing" ? "Cierra el estudio con tu conclusión"
@@ -123,22 +127,25 @@ function updateCard(current) {
   els.eventList.innerHTML = "";
   if (block) {
     let flags = 0;
-    if (block.paragraphs.some((p) => p.read)) { els.eventList.insertAdjacentHTML("beforeend", '<span class="event-tag">📖 lea</span>'); flags++; }
-    if (block.paragraphs.some((p) => p.image)) { els.eventList.insertAdjacentHTML("beforeend", '<span class="event-tag">🖼️ imagen</span>'); flags++; }
-    if (block.paragraphs.some((p) => p.box)) { els.eventList.insertAdjacentHTML("beforeend", '<span class="event-tag">📦 recuadro</span>'); flags++; }
+    if (block.paragraphs.some((p) => p.read)) { els.eventList.insertAdjacentHTML("beforeend", '<span class="event-tag"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5c3-.9 5.7-.3 8 1.7v12c-2.3-2-5-2.6-8-1.7v-12Zm16 0c-3-.9-5.7-.3-8 1.7v12c2.3-2 5-2.6 8-1.7v-12Z"/></svg>Lea</span>'); flags++; }
+    if (block.paragraphs.some((p) => p.image)) { els.eventList.insertAdjacentHTML("beforeend", '<span class="event-tag is-image"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="9" r="1.5"/><path d="m4 17 5-5 3 3 3-4 5 6"/></svg>Imagen</span>'); flags++; }
+    if (block.paragraphs.some((p) => p.box)) { els.eventList.insertAdjacentHTML("beforeend", '<span class="event-tag is-box">Recuadro</span>'); flags++; }
     const parts = blockParts(block);
     if (parts > 1) els.eventList.insertAdjacentHTML("beforeend", `<span class="event-tag">${Array.from({ length: parts }, (_, i) => String.fromCharCode(97 + i)).join(" · ")}</span>`);
     if (flags === 0 && parts <= 1) els.eventList.insertAdjacentHTML("beforeend", '<span class="event-tag">Comentario</span>');
   }
-  els.paragraphTime.innerHTML = `${format(current.end - state.elapsed)}<br><small>restantes</small>`;
+  els.paragraphTime.innerHTML = `${format(current.end - state.elapsed)}<small>restantes</small>`;
   els.fill.style.width = `${progress(current) * 100}%`;
 }
 function drawMap(current) {
   els.list.innerHTML = buildBlocks().map((block, blockIndex) => {
     const first = blockFirst(block);
     const last = blockLast(block);
-    const icon = block.paragraphs.some((p) => p.image) ? "🖼️" : block.paragraphs.some((p) => p.read) ? "📖" : block.paragraphs.some((p) => p.box) ? "📦" : "";
+    const hasRead = block.paragraphs.some((p) => p.read);
+    const hasImage = block.paragraphs.some((p) => p.image);
+    const hasBox = block.paragraphs.some((p) => p.box);
     const selected = current.block === blockIndex ? "is-current" : "";
+    const done = state.schedule.some((item) => item.block === blockIndex && item.end <= state.elapsed) ? "is-done" : "";
     const label = first === last ? `${first}` : `${first}–${last}`;
     // El tiempo asignado a cada pregunta se ve en el mapa: al pasar de pregunta los
     // números cambian, que es exactamente lo que se reparte.
@@ -146,7 +153,8 @@ function drawMap(current) {
     const asignado = tramo ? format(tramo.duration) : "";
     const cabecera = first === last ? `Pregunta ${block.question} · párr. ${first}` : `Pregunta ${block.question} · párrs. ${first}–${last}`;
     const title = asignado ? `${cabecera} · ${asignado}` : cabecera;
-    return `<span class="paragraph-chip ${selected} ${icon ? "has-event" : ""}" title="${title}">${label}${asignado ? `<small class="chip-time">${asignado}</small>` : ""}${icon ? `<i class="chip-icon">${icon}</i>` : ""}</span>`;
+    const eventClass = hasRead ? "has-event has-read" : hasImage || hasBox ? "has-event" : "";
+    return `<span class="paragraph-chip ${selected} ${done} ${eventClass}" title="${title}" aria-label="${title}">${label}${asignado ? `<small class="chip-time">${asignado}</small>` : ""}</span>`;
   }).join("");
 }
 function render() {
@@ -154,12 +162,18 @@ function render() {
   const remaining = state.total - state.elapsed;
   const percentage = Math.min(100, state.elapsed / state.total * 100);
   els.clock.textContent = format(remaining);
-  els.ring.style.background = `conic-gradient(#8bc4ad ${percentage * 3.6}deg, rgba(255,255,255,.15) 0deg)`;
+  els.ring.style.background = `conic-gradient(#d7ad60 ${percentage * 3.6}deg, rgba(255,255,255,.16) 0deg)`;
   els.ringValue.textContent = `${Math.round(percentage)}%`;
   els.phase.textContent = state.running ? current.label.toUpperCase() : state.elapsed ? "EN PAUSA" : "LISTO PARA EMPEZAR";
-  els.start.textContent = state.running ? "Pausar" : state.elapsed ? "Continuar" : "Iniciar";
+  els.start.querySelector("span:last-child").textContent = state.running ? "Pausar" : state.elapsed ? "Continuar" : "Iniciar";
+  if (els.playIcon) els.playIcon.textContent = state.running ? "Ⅱ" : "▶";
   els.expected.textContent = current.label;
   els.note.textContent = state.notice || (current.block != null ? "La siguiente pregunta empieza automáticamente al terminar esta cuenta atrás." : "El estudio cambiará automáticamente al siguiente tramo.");
+  const pace = els.pace;
+  if (pace) {
+    pace.classList.remove("is-ahead", "is-behind");
+    els.paceLabel.textContent = state.elapsed && !state.running ? "En pausa" : "A tiempo";
+  }
   updateCard(current); drawMap(current);
 }
 function stopTimer() {
@@ -169,24 +183,30 @@ function stopTimer() {
 }
 function advanceClock() {
   const now = Date.now();
+  const previousSecond = Math.floor(state.elapsed);
   state.elapsed += (now - state.lastTick) / 1000;
   state.lastTick = now;
-  if (state.elapsed >= state.total) { state.elapsed = state.total; stopTimer(); }
+  if (state.elapsed >= state.total) { state.elapsed = state.total; stopTimer(); releaseWakeLock(); }
   render();
+  announceSegmentChange();
+  if (Math.floor(state.elapsed) !== previousSecond || !state.running) saveAppState();
 }
 function startPause() {
-  if (state.running) { stopTimer(); render(); return; }
+  if (state.running) { stopTimer(); render(); releaseWakeLock(); saveAppState(); return; }
   state.running = true;
   state.lastTick = Date.now();
   state.timer = window.setInterval(advanceClock, 200);
   render();
+  requestWakeLock();
+  saveAppState();
 }
-function reset() { stopTimer(); state.elapsed = 0; state.notice = ""; rebuildFullSchedule(); render(); }
+function reset() { stopTimer(); state.elapsed = 0; state.notice = ""; rebuildFullSchedule(); render(); releaseWakeLock(); saveAppState(); }
 function setTotal(minutes) {
   state.total = minutes * 60;
   els.total.value = minutes;
   document.querySelectorAll(".preset").forEach((button) => button.classList.toggle("is-active", +button.dataset.total === minutes));
   reset();
+  savePreferences();
 }
 // Reparte a partes iguales el tiempo que sobraba entre los tramos que quedan: cada uno
 // gana los mismos segundos sobre lo que ya tenía, así que las preguntas conservan su
@@ -230,10 +250,35 @@ function isValidArticle(article) {
 }
 function displayArticle(article, status) {
   els.articleTitle.textContent = article.title;
-  els.articleMeta.textContent = article.week || "Atalaya de esta semana";
+  const articleMeta = `${article.week || "Atalaya de esta semana"} · ${article.paragraphs.length} párrafos`;
+  els.articleMeta.textContent = articleMeta;
   const questionCount = buildBlocks().length;
   els.articleBadge.textContent = questionCount < article.paragraphs.length ? `${questionCount} preguntas · ${article.paragraphs.length} párrs.` : `${article.paragraphs.length} párrafos`;
   els.articleStatus.textContent = status;
+  if (els.prepareTitle) els.prepareTitle.textContent = article.title;
+  if (els.prepareMeta) els.prepareMeta.textContent = articleMeta;
+  if (els.prepareTotal) els.prepareTotal.textContent = `${article.paragraphs.length} párrafos`;
+  if (els.prepareCount) els.prepareCount.textContent = `${questionCount} preguntas`;
+  renderPreparationList();
+}
+function escapeHTML(value) {
+  return String(value).replace(/[&<>"']/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" })[character]);
+}
+function renderPreparationList() {
+  if (!els.prepareList) return;
+  const blocks = buildBlocks();
+  els.prepareList.innerHTML = blocks.map((block, index) => {
+    const first = blockFirst(block);
+    const last = blockLast(block);
+    const question = escapeHTML(block.question);
+    const range = first === last ? `Párrafo ${first}` : `Párrafos ${first}–${last}`;
+    const time = state.schedule.find((item) => item.block === index);
+    const markers = [];
+    if (block.paragraphs.some((item) => item.read)) markers.push('<span class="prep-marker">Lectura bíblica</span>');
+    if (block.paragraphs.some((item) => item.image)) markers.push('<span class="prep-marker is-image">Imagen</span>');
+    if (block.paragraphs.some((item) => item.box)) markers.push('<span class="prep-marker is-box">Recuadro</span>');
+    return `<article class="question-group"><div class="question-group-head"><div class="question-label"><span class="question-number">${question}</span><span>Pregunta ${question}</span></div><span class="prepare-count">${time ? format(time.duration) : "—"}</span></div><div class="question-paragraphs"><span>${range}</span>${block.paragraphs.map((item) => `<span>· ${Number(item.length) || 0} palabras</span>`).join("")}${markers.join("")}</div></article>`;
+  }).join("");
 }
 async function loadWeeklyArticle() {
   try {
@@ -243,10 +288,105 @@ async function loadWeeklyArticle() {
     if (!isValidArticle(article)) throw new Error("La estructura del artículo no es válida");
     paragraphs = article.paragraphs;
     displayArticle(article, "Actualizado automáticamente desde jw.org");
-    if (!state.running) reset();
+    if (!state.running && state.elapsed === 0) { rebuildFullSchedule(); render(); }
+    if (els.connection) els.connection.textContent = navigator.onLine ? "Artículo actualizado" : "Sin conexión";
   } catch {
-    displayArticle({ title: els.articleTitle.textContent, week: els.articleMeta.textContent, paragraphs }, "Usando la copia integrada del artículo");
+    displayArticle({ title: els.articleTitle.textContent, week: els.articleMeta.textContent.replace(/ · \d+ párrafos$/, ""), paragraphs }, "Usando la copia integrada del artículo");
+    if (els.connection) els.connection.textContent = navigator.onLine ? "Artículo guardado" : "Modo sin conexión";
   }
+}
+
+const SESSION_KEY = "watchtower-timer-session-v2";
+const PREFERENCES_KEY = "watchtower-timer-preferences-v2";
+let wakeLock = null;
+let deferredInstallPrompt = null;
+let lastAnnouncedSegment = null;
+let lastSavedSecond = -1;
+
+function saveAppState() {
+  try {
+    localStorage.setItem(SESSION_KEY, JSON.stringify({ total: state.total, elapsed: state.elapsed, schedule: state.schedule, wasRunning: state.running, savedAt: Date.now(), page: document.querySelector(".page.is-active")?.dataset.pagePanel || "conducir" }));
+  } catch { /* El temporizador sigue funcionando si el almacenamiento está lleno o bloqueado. */ }
+}
+function savePreferences() {
+  try {
+    localStorage.setItem(PREFERENCES_KEY, JSON.stringify({ intro: +els.intro.value, review: +els.review.value, closing: +els.closing.value, wakeLock: $("wake-lock-toggle").checked, vibration: $("vibration-toggle").checked }));
+  } catch { /* Los ajustes actuales siguen en memoria para esta sesión. */ }
+}
+function restoreAppState() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(SESSION_KEY) || "null");
+    if (!saved) return "conducir";
+    if (Number.isFinite(saved.total) && saved.total >= 20 * 60 && saved.total <= 70 * 60) state.total = saved.total;
+    if (Number.isFinite(saved.elapsed)) state.elapsed = Math.min(state.total, Math.max(0, saved.elapsed));
+    if (Array.isArray(saved.schedule) && saved.schedule.length && saved.schedule.every((item) => Number.isFinite(item.start) && Number.isFinite(item.end) && Number.isFinite(item.duration))) state.schedule = saved.schedule;
+    if (saved.wasRunning && state.elapsed < state.total) state.notice = "Sesión recuperada. Pulsa Continuar cuando estés listo.";
+    els.total.value = Math.round(state.total / 60);
+    document.querySelectorAll(".preset").forEach((button) => button.classList.toggle("is-active", +button.dataset.total === Math.round(state.total / 60)));
+    return state.elapsed > 0 ? "conducir" : (saved.page || "conducir");
+  } catch { return "conducir"; }
+}
+function restorePreferences() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(PREFERENCES_KEY) || "null");
+    if (!saved) return;
+    for (const [key, input, min, max] of [["intro", els.intro, 0, 600], ["review", els.review, 0, 600], ["closing", els.closing, 0, 600]]) {
+      if (Number.isFinite(saved[key])) input.value = Math.min(max, Math.max(min, saved[key]));
+    }
+    $("wake-lock-toggle").checked = Boolean(saved.wakeLock);
+    $("vibration-toggle").checked = Boolean(saved.vibration);
+  } catch { /* Mantén los valores iniciales cuando las preferencias no se puedan leer. */ }
+}
+function setPage(name, trackHistory = true) {
+  const valid = ["conducir", "preparar", "settings"].includes(name) ? name : "conducir";
+  document.querySelectorAll("[data-page-panel]").forEach((page) => {
+    const active = page.dataset.pagePanel === valid;
+    page.classList.toggle("is-active", active);
+    page.hidden = !active;
+  });
+  document.querySelectorAll(".nav-link[data-page]").forEach((button) => {
+    const active = button.dataset.page === valid;
+    button.classList.toggle("is-active", active);
+    if (active) button.setAttribute("aria-current", "page");
+    else button.removeAttribute("aria-current");
+  });
+  const hash = valid === "settings" ? "#ajustes" : `#${valid}`;
+  if (trackHistory && window.location.hash !== hash) window.history.pushState(null, "", hash);
+  saveAppState();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+async function requestWakeLock() {
+  if (!$("wake-lock-toggle").checked || !navigator.wakeLock?.request || !state.running) return;
+  try { wakeLock = await navigator.wakeLock.request("screen"); wakeLock.addEventListener("release", () => { wakeLock = null; }); }
+  catch { /* El dispositivo puede denegar el bloqueo; el temporizador continúa normalmente. */ }
+}
+async function releaseWakeLock() {
+  if (!wakeLock) return;
+  try { await wakeLock.release(); } catch { /* El bloqueo ya puede haberse liberado al cerrar la vista. */ }
+  wakeLock = null;
+}
+function announceSegmentChange() {
+  const current = activeSegment();
+  if (!current) return;
+  if (lastAnnouncedSegment !== null && lastAnnouncedSegment !== current.start && state.running && $("vibration-toggle").checked) navigator.vibrate?.(45);
+  lastAnnouncedSegment = current.start;
+}
+function updateConnectionStatus() {
+  const offline = !navigator.onLine;
+  const container = $("connection-status");
+  container.classList.toggle("is-offline", offline);
+  els.connection.textContent = offline ? "Modo sin conexión" : "Conectado";
+}
+function installApp() {
+  const help = $("install-help");
+  if (!deferredInstallPrompt) { help.hidden = !help.hidden; return; }
+  deferredInstallPrompt.prompt();
+  deferredInstallPrompt.userChoice.finally(() => { deferredInstallPrompt = null; });
+}
+function pageFromHash() {
+  if (window.location.hash === "#preparar") return "preparar";
+  if (window.location.hash === "#ajustes") return "settings";
+  return "conducir";
 }
 
 if ("serviceWorker" in navigator) {
@@ -257,17 +397,33 @@ if ("serviceWorker" in navigator) {
 
 $("start-pause").addEventListener("click", startPause);
 $("reset").addEventListener("click", reset);
-$("next-paragraph").addEventListener("click", passNow);
+$("next-paragraph").addEventListener("click", () => { passNow(); announceSegmentChange(); saveAppState(); });
 document.querySelectorAll(".preset").forEach((button) => button.addEventListener("click", () => setTotal(+button.dataset.total)));
 els.total.addEventListener("change", () => setTotal(Math.min(70, Math.max(20, +els.total.value || 60))));
 [els.intro, els.review, els.closing].forEach((input) => {
-  input.addEventListener("input", reset);
-  input.addEventListener("change", reset);
+  input.addEventListener("change", () => { savePreferences(); reset(); });
 });
-$("toggle-settings").addEventListener("click", (event) => { const panel = $("settings"); panel.hidden = !panel.hidden; event.currentTarget.setAttribute("aria-expanded", String(!panel.hidden)); });
+document.querySelectorAll(".nav-link[data-page]").forEach((button) => button.addEventListener("click", () => setPage(button.dataset.page)));
+document.querySelectorAll("[data-go-page]").forEach((button) => button.addEventListener("click", () => setPage(button.dataset.goPage)));
+window.addEventListener("hashchange", () => setPage(pageFromHash(), false));
 els.notes.value = localStorage.getItem("watchtower-timer-notes") || "";
 els.notes.addEventListener("input", () => localStorage.setItem("watchtower-timer-notes", els.notes.value));
 $("clear-notes").addEventListener("click", () => { els.notes.value = ""; localStorage.removeItem("watchtower-timer-notes"); els.notes.focus(); });
-rebuildFullSchedule();
+$("prep-notes").value = localStorage.getItem("watchtower-timer-prep-notes") || "";
+$("prep-notes").addEventListener("input", () => localStorage.setItem("watchtower-timer-prep-notes", $("prep-notes").value));
+$("wake-lock-toggle").addEventListener("change", () => { savePreferences(); if ($("wake-lock-toggle").checked) requestWakeLock(); else releaseWakeLock(); });
+$("vibration-toggle").addEventListener("change", savePreferences);
+$("install-app").addEventListener("click", installApp);
+window.addEventListener("beforeinstallprompt", (event) => { event.preventDefault(); deferredInstallPrompt = event; });
+window.addEventListener("online", updateConnectionStatus);
+window.addEventListener("offline", updateConnectionStatus);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && state.running) requestWakeLock(); });
+restorePreferences();
+const initialPage = restoreAppState();
+if (!state.schedule.length) rebuildFullSchedule();
+setPage(window.location.hash ? pageFromHash() : initialPage, false);
+renderPreparationList();
+lastAnnouncedSegment = activeSegment()?.start ?? null;
 render();
+updateConnectionStatus();
 loadWeeklyArticle();

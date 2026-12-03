@@ -2,6 +2,10 @@
 
 Temporizador para la reunión de estudio de *La Atalaya*. Calcula el ritmo, marca los párrafos con “lea” o imagen, redistribuye el tiempo cuando pasas de párrafo y guarda tus notas.
 
+La interfaz tiene tres vistas: **Conducir** para seguir el reloj y el párrafo actual, **Preparar** para repasar las preguntas y señales del artículo, y **Ajustes** para definir la duración y las opciones de la sesión. La app conserva en este dispositivo tus notas, preferencias y el avance del temporizador para que puedas recuperar una sesión si cierras la página.
+
+Durante el estudio puedes activar **Mantener pantalla activa** o **Vibración suave** en Ajustes. Dependen de las funciones que admita el navegador y el dispositivo.
+
 Es una **aplicación web progresiva (PWA)**: se publica como página web, se puede instalar en el iPad, el móvil o el ordenador y funciona sin conexión.
 
 ## Publicar en GitHub Pages
