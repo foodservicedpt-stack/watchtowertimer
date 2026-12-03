@@ -3,13 +3,14 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#edf2eb" />
+    <meta name="theme-color" content="#f2f5ef" />
     <meta name="description" content="Conduce el estudio de La Atalaya con calma: ritmo, párrafos, notas y temporizador." />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="Watchtower" />
     <title>WatchtowerTimer</title>
     <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" href="icons/watchtowertimer.svg" type="image/svg+xml" />
     <link rel="icon" href="icons/icon-192.png" sizes="192x192" type="image/png" />
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
     <link rel="stylesheet" href="styles.css" />
@@ -20,6 +21,7 @@
         <a class="brand-lockup" href="#conducir" aria-label="WatchtowerTimer, ir a Conducir">
           <span class="brand-mark" aria-hidden="true">
             <svg viewBox="0 0 48 48" fill="none"><path d="M8 13.5c5.8-2 11.1-.9 16 3.2v22c-4.9-4.1-10.2-5.2-16-3.2v-22Zm32 0c-5.8-2-11.1-.9-16 3.2v22c4.9-4.1 10.2-5.2 16-3.2v-22Z" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><circle cx="35" cy="13" r="7" fill="#F4D691" stroke="#17483A" stroke-width="2"/><path d="M35 9.5V13l2.4 1.5" stroke="#17483A" stroke-width="1.7" stroke-linecap="round"/></svg>
+            <img class="brand-image" src="icons/watchtowertimer.svg" alt="" />
           </span>
           <span><span class="eyebrow">Acompaña tu reunión</span><strong>WatchtowerTimer</strong></span>
         </a>
@@ -49,12 +51,13 @@
 
           <div class="conductor-grid">
             <section class="study-card" aria-label="Ritmo y párrafo actual">
-              <div class="study-heading"><div><p class="eyebrow">Ahora</p><h2><span id="expected-paragraph">Introducción</span></h2></div><span class="pace-indicator" id="pace-indicator"><span class="pace-dot"></span><span id="pace-label">A tiempo</span></span></div>
+              <div class="study-heading"><div><p class="eyebrow">Seguimiento en directo</p><h2><span id="expected-paragraph">Vas por la introducción</span></h2><p class="ideal-paragraph" id="ideal-paragraph">Lo ideal: empezar el párrafo 1</p></div><span class="pace-indicator" id="pace-indicator"><span class="pace-dot"></span><span id="pace-label">A tiempo</span></span></div>
               <div class="current-block" id="paragraph-card">
                 <div class="paragraph-number"><span id="paragraph-number">—</span><small>ahora</small></div>
                 <div class="paragraph-details"><p class="paragraph-overline" id="current-kicker">Siguiente paso</p><p class="paragraph-title" id="paragraph-title">Comienza con tus comentarios iniciales</p><div class="event-list" id="event-list"></div><div class="segment-meter" aria-hidden="true"><span id="segment-fill"></span></div></div>
                 <div class="paragraph-time" id="paragraph-time">1:30<small>restantes</small></div>
               </div>
+              <section class="notes-card quick-notes" aria-label="Notas rápidas"><div class="section-heading notes-heading"><div><p class="eyebrow">A mano durante el estudio</p><h2>Notas rápidas</h2></div><button class="clear-notes" id="clear-notes">Borrar</button></div><textarea id="notes" rows="2" placeholder="Ideas o nombres para recordar…" aria-label="Notas rápidas"></textarea><p class="notes-help">Se guardan en este dispositivo.</p></section>
               <div class="study-actions"><p id="redistribution-note">Las preguntas restantes se ajustan a tu ritmo.</p><button id="next-paragraph" class="next-action"><span>Siguiente pregunta</span><span aria-hidden="true">→</span></button></div>
             </section>
 
@@ -62,20 +65,20 @@
               <div class="timer-topline"><p class="eyebrow" id="phase-label" aria-live="polite">Listo para empezar</p><span class="timer-mode">Estudio</span></div>
               <div class="timer-face"><div class="clock" id="clock" aria-label="60 minutos restantes">60:00</div><p class="clock-label">tiempo restante</p></div>
               <div class="progress-ring" id="progress-ring" aria-hidden="true"><span id="progress-value">0%</span></div>
+              <div class="countdown-meter" role="progressbar" aria-label="Tiempo restante del estudio" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><div class="countdown-caption"><span>Cuenta atrás del estudio</span><strong id="countdown-label">60:00</strong></div><div class="countdown-track"><span id="countdown-fill"></span></div></div>
               <div class="timer-actions"><button class="primary-action" id="start-pause"><span class="play-icon" aria-hidden="true">▶</span><span>Iniciar</span></button><button class="secondary-action" id="reset" aria-label="Reiniciar el temporizador" title="Reiniciar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.9-3M4 4v4h4M4 13a8 8 0 0 0 14.9 3M20 20v-4h-4"/></svg><span>Reiniciar</span></button></div>
             </section>
           </div>
 
           <div class="support-grid">
             <section class="route-map" aria-label="Progreso del artículo"><div class="section-heading"><div><p class="eyebrow">Tu recorrido</p><h2>Progreso de párrafos</h2></div><span class="article-badge" id="article-badge">17 párrafos</span></div><div class="paragraph-list" id="paragraph-list"></div><div class="map-legend"><span><i class="legend-mark mark-read"></i>Lectura</span><span><i class="legend-mark mark-image"></i>Imagen</span><span><i class="legend-mark mark-box"></i>Recuadro</span></div></section>
-            <section class="notes-card"><div class="section-heading notes-heading"><div><p class="eyebrow">Para recordar</p><h2>Notas rápidas</h2></div><button class="clear-notes" id="clear-notes">Borrar</button></div><textarea id="notes" rows="3" placeholder="Ideas o nombres para recordar…" aria-label="Notas rápidas"></textarea><p class="notes-help">Se guardan en este dispositivo.</p></section>
           </div>
         </section>
 
         <section class="page" id="page-preparar" data-page-panel="preparar" aria-labelledby="prepare-title" hidden>
           <div class="page-intro"><div><p class="eyebrow">Antes de la reunión</p><h1 id="prepare-title">Preparar</h1></div><button class="back-to-session" data-go-page="conducir">← Volver al estudio</button></div>
           <section class="prepare-hero"><div class="prepare-icon" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none"><path d="M9 10.5c5.5-1.7 10.5-.6 15 3.2v24c-4.5-3.8-9.5-4.9-15-3.2v-24Zm30 0c-5.5-1.7-10.5-.6-15 3.2v24c4.5-3.8 9.5-4.9 15-3.2v-24Z" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="M15 18h4m-4 5h4m10-5h4m-4 5h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></div><div><p class="eyebrow">Estudio de La Atalaya</p><h2 id="prepare-article-title">Aprendamos de los gabaonitas</h2><p class="article-meta" id="prepare-article-meta">7–13 de septiembre · 17 párrafos</p></div><span class="prepare-total" id="prepare-total">17 párrafos</span></section>
-          <div class="prepare-layout"><section class="prepare-list-card"><div class="section-heading"><div><p class="eyebrow">Vista general</p><h2>Preguntas y párrafos</h2></div><span class="prepare-count" id="prepare-count">— preguntas</span></div><div class="preparation-list" id="preparation-list"></div></section><aside class="preparation-aside"><section class="prep-tip"><span class="tip-icon" aria-hidden="true">✳</span><p class="eyebrow">A tu ritmo</p><h2>Una preparación sencilla</h2><p>Comprueba las lecturas y las imágenes antes de empezar. El tiempo se adapta a la duración elegida en Ajustes.</p></section><section class="notes-card prep-notes-card"><div class="section-heading notes-heading"><div><p class="eyebrow">Para esta reunión</p><h2>Notas de preparación</h2></div></div><textarea id="prep-notes" rows="7" placeholder="Anota ideas, nombres o recordatorios…" aria-label="Notas de preparación"></textarea><p class="notes-help">Se guardan en este dispositivo.</p></section></aside></div>
+          <div class="prepare-layout"><section class="prepare-list-card"><div class="section-heading"><div><p class="eyebrow">Revisión manual</p><h2>Preguntas y párrafos</h2></div><div class="prepare-tools"><span class="prepare-count" id="prepare-count">— preguntas</span><button class="clear-corrections" id="clear-corrections" type="button">Restablecer</button></div></div><p class="prepare-help">Ajusta el tiempo de cada pregunta y corrige las marcas de lectura, imagen o recuadro. Los cambios se guardan en este dispositivo.</p><div class="preparation-list" id="preparation-list"></div></section><aside class="preparation-aside"><section class="prep-tip"><span class="tip-icon" aria-hidden="true">✳</span><p class="eyebrow">A tu ritmo</p><h2>Una preparación sencilla</h2><p>Comprueba las lecturas y las imágenes antes de empezar. El tiempo se adapta a la duración elegida en Ajustes.</p></section><section class="notes-card prep-notes-card"><div class="section-heading notes-heading"><div><p class="eyebrow">Para esta reunión</p><h2>Notas de preparación</h2></div></div><textarea id="prep-notes" rows="7" placeholder="Anota ideas, nombres o recordatorios…" aria-label="Notas de preparación"></textarea><p class="notes-help">Se guardan en este dispositivo.</p></section></aside></div>
         </section>
 
         <section class="page" id="page-settings" data-page-panel="settings" aria-labelledby="settings-title" hidden>

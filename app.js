@@ -7,13 +7,18 @@ let paragraphs = [
 
 const $ = (id) => document.getElementById(id);
 const state = { total: 60 * 60, elapsed: 0, running: false, lastTick: 0, timer: null, schedule: [], notice: "" };
+let articleOriginalParagraphs = paragraphs.map((paragraph) => ({ ...paragraph }));
+let currentArticleKey = "";
+let corrections = { durations: {}, flags: {} };
+let correctionsDirty = false;
 const els = {
   clock: $("clock"), phase: $("phase-label"), ring: $("progress-ring"), ringValue: $("progress-value"), start: $("start-pause"),
+  countdown: document.querySelector(".countdown-meter"), countdownFill: $("countdown-fill"), countdownLabel: $("countdown-label"),
   expected: $("expected-paragraph"), cardNumber: $("paragraph-number"), cardTitle: $("paragraph-title"), eventList: $("event-list"),
   paragraphTime: $("paragraph-time"), fill: $("segment-fill"), list: $("paragraph-list"), note: $("redistribution-note"),
   total: $("total-minutes"), intro: $("intro-seconds"), review: $("review-seconds"), closing: $("closing-seconds"), notes: $("notes"),
   articleTitle: $("article-title"), articleMeta: $("article-meta"), articleBadge: $("article-badge"), articleStatus: $("article-status"),
-  kicker: $("current-kicker"), pace: $("pace-indicator"), paceLabel: $("pace-label"), connection: $("connection-label"),
+  kicker: $("current-kicker"), ideal: $("ideal-paragraph"), pace: $("pace-indicator"), paceLabel: $("pace-label"), connection: $("connection-label"),
   prepareTitle: $("prepare-article-title"), prepareMeta: $("prepare-article-meta"), prepareTotal: $("prepare-total"),
   prepareCount: $("prepare-count"), prepareList: $("preparation-list"), playIcon: document.querySelector(".play-icon"),
 };
@@ -75,8 +80,8 @@ function addRemainingSchedule(start) {
   const blocks = buildBlocks();
   const blockWeights = weights(0);
   const totalWeight = blockWeights.reduce((sum, weight) => sum + weight, 0);
-  let review;
-  let closing;
+  let review = 0;
+  let closing = 0;
   if (totalWeight) {
     closing = Math.min(values.closing, available);
     available -= closing;
@@ -87,18 +92,30 @@ function addRemainingSchedule(start) {
     const tail = values.review + values.closing;
     review = tail ? available * values.review / tail : 0;
     closing = available - review;
-    available = 0;
   }
+  const manual = blocks.map((block) => {
+    const value = Number(corrections.durations[String(block.question)]);
+    return Number.isFinite(value) ? Math.max(15, value) : null;
+  });
+  const manualTotal = manual.reduce((sum, value) => sum + (value ?? 0), 0);
+  const scaleManual = manualTotal > available && manualTotal > 0 ? available / manualTotal : 1;
+  const fixedTotal = manualTotal * scaleManual;
+  const automaticWeight = blockWeights.reduce((sum, weight, index) => sum + (manual[index] == null ? weight : 0), 0);
+  const automaticTime = Math.max(0, available - fixedTotal);
   let cursor = start;
   const schedule = blockWeights.map((weight, index) => {
     const block = blocks[index];
     const first = blockFirst(block);
     const last = blockLast(block);
     const label = first === last ? `Pregunta ${block.question}` : `Pregunta ${block.question} · párrs. ${first}–${last}`;
-    const item = segment("paragraph", label, cursor, available * weight / totalWeight, index);
+    const duration = manual[index] != null
+      ? manual[index] * scaleManual
+      : automaticWeight ? automaticTime * weight / automaticWeight : 0;
+    const item = segment("paragraph", label, cursor, duration, index);
     cursor = item.end;
     return item;
   });
+  if (totalWeight && automaticWeight === 0 && fixedTotal < available) review += available - fixedTotal;
   schedule.push(segment("review", "Repaso", cursor, review));
   cursor += review;
   schedule.push(segment("closing", "Conclusión", cursor, closing));
@@ -116,7 +133,15 @@ function progress(segment) {
   return Math.min(1, Math.max(0, (state.elapsed - segment.start) / segment.duration));
 }
 function updateCard(current) {
-  const block = current.block != null ? buildBlocks()[current.block] : null;
+  const blocks = buildBlocks();
+  const block = current.block != null ? blocks[current.block] : null;
+  const nextBlock = current.block != null ? blocks[current.block + 1] : current.kind === "intro" ? blocks[0] : null;
+  if (els.expected) {
+    els.expected.textContent = block
+      ? `Vas por el párrafo ${blockFirst(block)}${blockLast(block) !== blockFirst(block) ? `–${blockLast(block)}` : ""}`
+      : current.kind === "intro" ? "Vas por la introducción" : current.kind === "review" ? "Vas por el repaso" : "Vas por la conclusión";
+  }
+  if (els.ideal) els.ideal.textContent = nextBlock ? `Lo ideal: párrafo ${blockFirst(nextBlock)}` : block ? "Lo ideal: terminar las preguntas" : current.kind === "intro" ? `Lo ideal: empezar el párrafo ${blocks[0] ? blockFirst(blocks[0]) : 1}` : "Lo ideal: mantener el ritmo";
   els.cardNumber.textContent = block ? (blockFirst(block) === blockLast(block) ? blockFirst(block) : `${blockFirst(block)}–${blockLast(block)}`) : "—";
   if (els.kicker) els.kicker.textContent = block ? `Párrafo ${blockFirst(block)}${blockLast(block) !== blockFirst(block) ? `–${blockLast(block)}` : ""} · pregunta ${block.question}` : current.kind === "intro" ? "Bienvenida" : current.kind === "review" ? "Repaso" : "Conclusión";
   els.cardTitle.textContent = current.kind === "intro" ? "Comienza con tus comentarios iniciales"
@@ -163,6 +188,10 @@ function render() {
   const percentage = Math.min(100, state.elapsed / state.total * 100);
   els.clock.textContent = format(remaining);
   els.clock.setAttribute("aria-label", `${format(remaining)} restantes`);
+  const remainingPercent = Math.min(100, Math.max(0, remaining / state.total * 100));
+  if (els.countdownFill) els.countdownFill.style.width = `${remainingPercent}%`;
+  if (els.countdownLabel) els.countdownLabel.textContent = format(remaining);
+  if (els.countdown) els.countdown.setAttribute("aria-valuenow", String(Math.round(remainingPercent)));
   els.ring.style.background = `conic-gradient(#d7ad60 ${percentage * 3.6}deg, rgba(255,255,255,.16) 0deg)`;
   els.ringValue.textContent = `${Math.round(percentage)}%`;
   els.phase.textContent = state.running ? current.label : state.elapsed ? "En pausa" : "Listo para empezar";
@@ -272,28 +301,99 @@ function renderPreparationList() {
     const first = blockFirst(block);
     const last = blockLast(block);
     const question = escapeHTML(block.question);
-    const range = first === last ? `Párrafo ${first}` : `Párrafos ${first}–${last}`;
-    const wordCount = block.paragraphs.reduce((sum, item) => sum + (Number(item.length) || 0), 0);
     const time = state.schedule.find((item) => item.block === index);
-    const markers = [];
-    if (block.paragraphs.some((item) => item.read)) markers.push('<span class="prep-marker">Lectura bíblica</span>');
-    if (block.paragraphs.some((item) => item.image)) markers.push('<span class="prep-marker is-image">Imagen</span>');
-    if (block.paragraphs.some((item) => item.box)) markers.push('<span class="prep-marker is-box">Recuadro</span>');
-    return `<article class="question-group"><div class="question-group-head"><div class="question-label"><span class="question-number">${question}</span><span>Pregunta ${question}</span></div><span class="prepare-count">${time ? format(time.duration) : "—"}</span></div><div class="question-paragraphs"><span>${range} · ${wordCount} palabras</span>${markers.join("")}</div></article>`;
+    const fixedDuration = Number(corrections.durations[String(block.question)]);
+    const hasFixedDuration = Number.isFinite(fixedDuration);
+    const duration = hasFixedDuration ? format(fixedDuration) : time ? format(time.duration) : "0:00";
+    const paragraphsUI = block.paragraphs.map((item) => {
+      const paragraphLabel = `Párrafo ${item.number} · ${Number(item.length) || 0} palabras`;
+      const toggle = (flag, label, icon, variant = "") => `<button class="prep-toggle ${variant} ${item[flag] ? "is-selected" : ""}" type="button" data-paragraph="${item.number}" data-flag="${flag}" aria-pressed="${Boolean(item[flag])}" aria-label="${label}, párrafo ${item.number}">${icon}<span>${label}</span></button>`;
+      return `<div class="prep-paragraph-row"><p class="prep-paragraph-label">${paragraphLabel}</p><div class="prep-toggles">${toggle("read", "Texto", '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5c3-.9 5.7-.3 8 1.7v12c-2.3-2-5-2.6-8-1.7v-12Zm16 0c-3-.9-5.7-.3-8 1.7v12c2.3-2 5-2.6 8-1.7v-12Z"/></svg>')}${toggle("image", "Imagen", '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="9" r="1.5"/><path d="m4 17 5-5 3 3 3-4 5 6"/></svg>', "is-image")}${toggle("box", "Recuadro", '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 12h8M8 15h5"/></svg>', "is-box")}</div></div>`;
+    }).join("");
+    return `<article class="question-group"><div class="question-group-head"><div class="question-label"><span class="question-number">${question}</span><span>Pregunta ${question}</span></div><label class="duration-control"><span>Tiempo · ${hasFixedDuration ? "Ajustado" : "Sugerido"}</span><input type="text" inputmode="numeric" autocomplete="off" pattern="[0-9]{1,2}:[0-5][0-9]" value="${duration}" data-time-question="${question}" aria-label="Tiempo asignado a la pregunta ${question}, minutos y segundos" title="Formato minutos:segundos, por ejemplo 2:45" /></label></div><div class="prep-paragraph-list">${paragraphsUI}</div></article>`;
   }).join("");
+}
+function applyArticleCorrections(article) {
+  const pending = correctionsDirty ? corrections : null;
+  articleOriginalParagraphs = article.paragraphs.map((paragraph) => ({ ...paragraph }));
+  currentArticleKey = `${article.week || ""}|${article.title}`;
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem(PREFERENCES_KEY) || "null"); } catch { /* Usa los datos publicados si las preferencias están dañadas. */ }
+  const stored = saved?.articleKey === currentArticleKey && saved.corrections
+    ? { durations: { ...(saved.corrections.durations || {}) }, flags: { ...(saved.corrections.flags || {}) } }
+    : { durations: {}, flags: {} };
+  corrections = pending ? {
+    durations: { ...stored.durations, ...pending.durations },
+    flags: Object.fromEntries([...new Set([...Object.keys(stored.flags), ...Object.keys(pending.flags)])].map((number) => [number, { ...(stored.flags[number] || {}), ...(pending.flags[number] || {}) }])),
+  } : stored;
+  correctionsDirty = false;
+  paragraphs = articleOriginalParagraphs.map((paragraph) => ({ ...paragraph, ...(corrections.flags[String(paragraph.number)] || {}) }));
+  if (pending) savePreferences();
+  return { ...article, paragraphs };
+}
+function saveArticleCorrections() {
+  savePreferences();
+  rebuildFullSchedule();
+  renderPreparationList();
+  render();
+  saveAppState();
+}
+function parseDuration(value) {
+  const match = String(value).trim().match(/^(\d{1,2}):([0-5]\d)$/);
+  if (!match) return null;
+  const seconds = Number(match[1]) * 60 + Number(match[2]);
+  return seconds >= 15 && seconds <= 30 * 60 ? seconds : null;
+}
+function commitDuration(input) {
+  const seconds = parseDuration(input.value);
+  if (seconds == null) return false;
+  const key = input.dataset.timeQuestion;
+  if (corrections.durations[key] === seconds) return true;
+  corrections.durations[key] = seconds;
+  correctionsDirty = true;
+  savePreferences();
+  rebuildFullSchedule();
+  render();
+  saveAppState();
+  return true;
+}
+function restoreDurationInput(input) {
+  const index = buildBlocks().findIndex((block) => String(block.question) === input.dataset.timeQuestion);
+  const fixed = Number(corrections.durations[input.dataset.timeQuestion]);
+  const current = state.schedule.find((item) => item.block === index);
+  input.value = Number.isFinite(fixed) ? format(fixed) : current ? format(current.duration) : "0:15";
+}
+function toggleParagraphFlag(button) {
+  const number = Number(button.dataset.paragraph);
+  const flag = button.dataset.flag;
+  const original = articleOriginalParagraphs.find((paragraph) => paragraph.number === number);
+  const current = paragraphs.find((paragraph) => paragraph.number === number);
+  if (!original || !current || !["read", "image", "box"].includes(flag)) return;
+  const next = !current[flag];
+  const entry = corrections.flags[String(number)] || {};
+  if (next === Boolean(original[flag])) delete entry[flag];
+  else entry[flag] = next;
+  if (Object.keys(entry).length) corrections.flags[String(number)] = entry;
+  else delete corrections.flags[String(number)];
+  correctionsDirty = true;
+  paragraphs = articleOriginalParagraphs.map((paragraph) => ({ ...paragraph, ...(corrections.flags[String(paragraph.number)] || {}) }));
+  saveArticleCorrections();
 }
 async function loadWeeklyArticle() {
   try {
     const response = await fetch("./article.json", { cache: "no-store" });
     if (!response.ok) throw new Error("No se pudo consultar la Atalaya actual");
-    const article = await response.json();
-    if (!isValidArticle(article)) throw new Error("La estructura del artículo no es válida");
-    paragraphs = article.paragraphs;
+    const sourceArticle = await response.json();
+    if (!isValidArticle(sourceArticle)) throw new Error("La estructura del artículo no es válida");
+    const article = applyArticleCorrections(sourceArticle);
     displayArticle(article, "Actualizado automáticamente desde jw.org");
     if (!state.running && state.elapsed === 0) { rebuildFullSchedule(); render(); }
+    renderPreparationList();
     if (els.connection) els.connection.textContent = navigator.onLine ? "Artículo actualizado" : "Sin conexión";
   } catch {
-    displayArticle({ title: els.articleTitle.textContent, week: els.articleMeta.textContent.replace(/ · \d+ párrafos$/, ""), paragraphs }, "Usando la copia integrada del artículo");
+    const article = applyArticleCorrections({ title: els.articleTitle.textContent, week: els.articleMeta.textContent.replace(/ · \d+ párrafos$/, ""), paragraphs: articleOriginalParagraphs });
+    displayArticle(article, "Usando la copia integrada del artículo");
+    if (!state.running && state.elapsed === 0) { rebuildFullSchedule(); render(); }
     if (els.connection) els.connection.textContent = navigator.onLine ? "Artículo guardado" : "Modo sin conexión";
   }
 }
@@ -311,7 +411,13 @@ function saveAppState() {
 }
 function savePreferences() {
   try {
-    localStorage.setItem(PREFERENCES_KEY, JSON.stringify({ intro: +els.intro.value, review: +els.review.value, closing: +els.closing.value, wakeLock: $("wake-lock-toggle").checked, vibration: $("vibration-toggle").checked }));
+    const previous = JSON.parse(localStorage.getItem(PREFERENCES_KEY) || "null") || {};
+    localStorage.setItem(PREFERENCES_KEY, JSON.stringify({
+      intro: +els.intro.value, review: +els.review.value, closing: +els.closing.value,
+      wakeLock: $("wake-lock-toggle").checked, vibration: $("vibration-toggle").checked,
+      articleKey: currentArticleKey || previous.articleKey || "",
+      corrections: currentArticleKey ? corrections : (previous.corrections || { durations: {}, flags: {} }),
+    }));
   } catch { /* Los ajustes actuales siguen en memoria para esta sesión. */ }
 }
 function restoreAppState() {
@@ -400,6 +506,36 @@ $("start-pause").addEventListener("click", startPause);
 $("reset").addEventListener("click", reset);
 $("next-paragraph").addEventListener("click", () => { passNow(); announceSegmentChange(); saveAppState(); });
 document.querySelectorAll(".preset").forEach((button) => button.addEventListener("click", () => setTotal(+button.dataset.total)));
+els.prepareList.addEventListener("click", (event) => {
+  const button = event.target.closest(".prep-toggle[data-paragraph][data-flag]");
+  if (button) toggleParagraphFlag(button);
+});
+els.prepareList.addEventListener("change", (event) => {
+  const input = event.target.closest("[data-time-question]");
+  if (!input) return;
+  if (!commitDuration(input)) {
+    input.setCustomValidity("Escribe los minutos y segundos, por ejemplo 2:45. El tiempo debe ser de 0:15 a 30:00.");
+    input.reportValidity();
+    input.setCustomValidity("");
+    restoreDurationInput(input);
+  }
+});
+els.prepareList.addEventListener("input", (event) => {
+  const input = event.target.closest("[data-time-question]");
+  if (input) commitDuration(input);
+});
+els.prepareList.addEventListener("focusout", (event) => {
+  const input = event.target.closest("[data-time-question]");
+  if (!input) return;
+  if (!parseDuration(input.value)) restoreDurationInput(input);
+  renderPreparationList();
+});
+$("clear-corrections").addEventListener("click", () => {
+  corrections = { durations: {}, flags: {} };
+  correctionsDirty = true;
+  paragraphs = articleOriginalParagraphs.map((paragraph) => ({ ...paragraph }));
+  saveArticleCorrections();
+});
 els.total.addEventListener("change", () => setTotal(Math.min(70, Math.max(20, +els.total.value || 60))));
 [els.intro, els.review, els.closing].forEach((input) => {
   input.addEventListener("change", () => { savePreferences(); reset(); });
