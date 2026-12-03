@@ -4,7 +4,7 @@
 //   - article.json: network-first con fallback a caché, para recoger el artículo
 //     semanal actualizado sin perder la copia en caché si no hay red.
 //   - Fuentes de Google y otros recursos cross-origin: stale-while-revalidate.
-const VERSION = "watchtowertimer-v2";
+const VERSION = "watchtowertimer-v3";
 const SHELL = [
   "./",
   "./index.html",

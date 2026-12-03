@@ -118,7 +118,7 @@ function progress(segment) {
 function updateCard(current) {
   const block = current.block != null ? buildBlocks()[current.block] : null;
   els.cardNumber.textContent = block ? (blockFirst(block) === blockLast(block) ? blockFirst(block) : `${blockFirst(block)}–${blockLast(block)}`) : "—";
-  if (els.kicker) els.kicker.textContent = block ? `PÁRRAFO ${blockFirst(block)}${blockLast(block) !== blockFirst(block) ? `–${blockLast(block)}` : ""} · PREGUNTA ${block.question}` : current.kind === "intro" ? "BIENVENIDA" : current.kind === "review" ? "REPASO" : "CIERRE";
+  if (els.kicker) els.kicker.textContent = block ? `Párrafo ${blockFirst(block)}${blockLast(block) !== blockFirst(block) ? `–${blockLast(block)}` : ""} · pregunta ${block.question}` : current.kind === "intro" ? "Bienvenida" : current.kind === "review" ? "Repaso" : "Conclusión";
   els.cardTitle.textContent = current.kind === "intro" ? "Comienza con tus comentarios iniciales"
     : current.kind === "review" ? "Haz las tres preguntas de repaso"
     : current.kind === "closing" ? "Cierra el estudio con tu conclusión"
@@ -162,9 +162,10 @@ function render() {
   const remaining = state.total - state.elapsed;
   const percentage = Math.min(100, state.elapsed / state.total * 100);
   els.clock.textContent = format(remaining);
+  els.clock.setAttribute("aria-label", `${format(remaining)} restantes`);
   els.ring.style.background = `conic-gradient(#d7ad60 ${percentage * 3.6}deg, rgba(255,255,255,.16) 0deg)`;
   els.ringValue.textContent = `${Math.round(percentage)}%`;
-  els.phase.textContent = state.running ? current.label.toUpperCase() : state.elapsed ? "EN PAUSA" : "LISTO PARA EMPEZAR";
+  els.phase.textContent = state.running ? current.label : state.elapsed ? "En pausa" : "Listo para empezar";
   els.start.querySelector("span:last-child").textContent = state.running ? "Pausar" : state.elapsed ? "Continuar" : "Iniciar";
   if (els.playIcon) els.playIcon.textContent = state.running ? "Ⅱ" : "▶";
   els.expected.textContent = current.label;
@@ -250,7 +251,7 @@ function isValidArticle(article) {
 }
 function displayArticle(article, status) {
   els.articleTitle.textContent = article.title;
-  const articleMeta = `${article.week || "Atalaya de esta semana"} · ${article.paragraphs.length} párrafos`;
+  const articleMeta = `${(article.week || "Atalaya de esta semana").toLocaleLowerCase("es")} · ${article.paragraphs.length} párrafos`;
   els.articleMeta.textContent = articleMeta;
   const questionCount = buildBlocks().length;
   els.articleBadge.textContent = questionCount < article.paragraphs.length ? `${questionCount} preguntas · ${article.paragraphs.length} párrs.` : `${article.paragraphs.length} párrafos`;
@@ -272,12 +273,13 @@ function renderPreparationList() {
     const last = blockLast(block);
     const question = escapeHTML(block.question);
     const range = first === last ? `Párrafo ${first}` : `Párrafos ${first}–${last}`;
+    const wordCount = block.paragraphs.reduce((sum, item) => sum + (Number(item.length) || 0), 0);
     const time = state.schedule.find((item) => item.block === index);
     const markers = [];
     if (block.paragraphs.some((item) => item.read)) markers.push('<span class="prep-marker">Lectura bíblica</span>');
     if (block.paragraphs.some((item) => item.image)) markers.push('<span class="prep-marker is-image">Imagen</span>');
     if (block.paragraphs.some((item) => item.box)) markers.push('<span class="prep-marker is-box">Recuadro</span>');
-    return `<article class="question-group"><div class="question-group-head"><div class="question-label"><span class="question-number">${question}</span><span>Pregunta ${question}</span></div><span class="prepare-count">${time ? format(time.duration) : "—"}</span></div><div class="question-paragraphs"><span>${range}</span>${block.paragraphs.map((item) => `<span>· ${Number(item.length) || 0} palabras</span>`).join("")}${markers.join("")}</div></article>`;
+    return `<article class="question-group"><div class="question-group-head"><div class="question-label"><span class="question-number">${question}</span><span>Pregunta ${question}</span></div><span class="prepare-count">${time ? format(time.duration) : "—"}</span></div><div class="question-paragraphs"><span>${range} · ${wordCount} palabras</span>${markers.join("")}</div></article>`;
   }).join("");
 }
 async function loadWeeklyArticle() {
@@ -301,7 +303,6 @@ const PREFERENCES_KEY = "watchtower-timer-preferences-v2";
 let wakeLock = null;
 let deferredInstallPrompt = null;
 let lastAnnouncedSegment = null;
-let lastSavedSecond = -1;
 
 function saveAppState() {
   try {
